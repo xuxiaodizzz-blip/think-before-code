@@ -1,0 +1,33 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|Create",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const fs=require('fs'); const d=JSON.parse(fs.readFileSync(0,'utf8')); const p=(d.tool_input?.file_path||d.tool_input?.filePath||'').replace(/\\\\\\\\/g,'/'); const blocked=['.env','.env.local','.env.production','.env.staging','package-lock.json','pnpm-lock.yaml','yarn.lock','.git/']; const hit=blocked.find(b=>p.includes(b)); if(hit){console.error('BLOCKED: '+p+' is a protected file (matched: '+hit+'). Do not modify lock files, .env files, or .git/ directly.'); process.exit(2);}\"",
+            "timeout": 5000
+          },
+          {
+            "type": "command",
+            "command": "node -e \"const fs=require('fs'); const d=JSON.parse(fs.readFileSync(0,'utf8')); const p=(d.tool_input?.file_path||d.tool_input?.filePath||'').replace(/\\\\\\\\/g,'/'); const migrationPattern=/\\/(migrations|alembic\\/versions|prisma\\/migrations)\\//i; if(migrationPattern.test(p)&&!p.endsWith('.py.new')){console.error('BLOCKED: '+p+' is an existing migration file. Create new migrations instead of modifying existing ones.'); process.exit(2);}\"",
+            "timeout": 5000
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const {execSync}=require('child_process'); try{const s=execSync('git status --porcelain',{encoding:'utf8'}); if(s.trim()){console.log('\\n[agent_os] Uncommitted changes:'); console.log(s); console.log('Review before committing.');}}catch(e){}\"",
+            "timeout": 5000
+          }
+        ]
+      }
+    ]
+  }
+}
