@@ -32,7 +32,8 @@ For every L2+ change, agent must answer:
 Change: [description]
 Impact Level: L?
 Affected modules/files: [list]
-Rollback plan: [how to recover if things go wrong]
+Version baseline: [rollback-ready Git commit / tag before the change]
+Data restore point: [only when deployed persistent data is affected]
 Worst case: [what happens if there's a bug]
 ```
 
@@ -45,15 +46,17 @@ When impact level is L3 or L4:
 1. **Change interface definitions first** (schema / type / API spec)
 2. **Then change implementations** (service / engine)
 3. **Then change callers** (caller / consumer)
-4. **Finally change tests** (ensure both old and new are covered)
+4. **Finally change tests** (validate only the final behavior; do not retain old-behavior tests)
 5. Validate after each step — don't change everything at once
+6. After every caller is switched, delete old interfaces, implementations, and unused configuration in the same version
 
 ---
 
-## 5. Rollback Strategy
+## 5. Version and Rollback Strategy
 
-- **L1/L2**: git revert is sufficient
-- **L3**: Record change order, reverse rollback
-- **L4 (Contract changes)**: Must have migration plan, cannot directly revert
-  - Database changes → prepare down migration
-  - API changes → consider version compatibility
+- Before starting a new version, confirm the previous usable version has a clear commit and has been pushed when a remote is available
+- **L1/L2**: Restore code with Git revert or by returning to a validated commit
+- **L3/L4**: Roll back at a complete version commit/tag boundary; do not preserve old behavior with compatibility layers, fallbacks, or migration code
+- API / DTO / configuration contract changes: update every controllable reference in the same version and delete the old contract
+- Deployed persistent-data changes: Git rolls back code, while the verified pre-change backup restores data; prepare both separately
+- Commit and push only after the version passes validation; never mix unrelated unfinished user work into the version

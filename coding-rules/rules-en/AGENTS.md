@@ -1,7 +1,7 @@
 # AGENTS.md — Universal Coding Agent Operating System
 
 > This file defines agent behavior rules for all projects. Agent must read this file before starting any work.
-> Companion files: CONTRACTS.md · CHANGE_PROTOCOL.md · VALIDATION.md · TASK_TEMPLATE.md · PRD_WORKFLOW.md · FIELD_RULES.md
+> Companion files: IMPLEMENTATION_RULES.md · CONTRACTS.md · CHANGE_PROTOCOL.md · VALIDATION.md · TASK_TEMPLATE.md · PRD_WORKFLOW.md · FIELD_RULES.md
 
 ---
 
@@ -11,10 +11,11 @@ After receiving any task, determine which companion files to read:
 
 | Trigger | Required Reading |
 |---|---|
-| New feature / new module | PRD_WORKFLOW → TASK_TEMPLATE |
+| New feature / new module | IMPLEMENTATION_RULES → PRD_WORKFLOW → TASK_TEMPLATE |
+| Technology choice / new dependency / architecture decision | IMPLEMENTATION_RULES |
 | Schema / field / API / DTO changes | CONTRACTS + FIELD_RULES |
 | Adding or modifying field design | FIELD_RULES (including FIELD_GATE_CHECK) |
-| Any code modification | VALIDATION |
+| Any code modification | IMPLEMENTATION_RULES + VALIDATION |
 | Impact scope unclear | CHANGE_PROTOCOL |
 | All tasks | This file (AGENTS) |
 
@@ -28,16 +29,16 @@ UNDERSTAND → CLASSIFY → SCOPE → PLAN → CHECK_CONSTRAINTS → EXECUTE →
 
 Detailed steps:
 
-1. **Understand** — Restate the task goal in one sentence, confirm understanding with user
+1. **Understand** — Identify the goal and acceptance criteria; ask only when ambiguity would materially change the result, without mechanical restatement
 2. **Classify** — Determine task type (see §2)
-3. **Scope** — List affected modules and files, fill in TASK_TEMPLATE
-4. **Plan** — Write the change plan (what to change, how, what it affects)
+3. **Scope** — List affected modules and files; use TASK_TEMPLATE in proportion to task complexity rather than creating documentation overhead for simple work
+4. **Plan** — Inspect project and local capabilities first, then define the minimum end-to-end change and validation
 5. **Check Constraints** — Proactively check:
    - Will this break existing interfaces? (check CONTRACTS)
-   - Any missed edge cases? (list at least 3 potential failure scenarios)
+   - Any real boundary cases that affect the current requirement?
    - Any concurrency / null / permission / timeout issues?
    - **If field creation/modification is involved → run FIELD_GATE_CHECK (see FIELD_RULES §8)**
-6. **Execute** — Implement per plan
+6. **Execute** — Follow IMPLEMENTATION_RULES: establish the minimum end-to-end path first, then improve incrementally
 7. **Validate** — Run validation per VALIDATION
 8. **Reflect** — Answer:
    - Did this introduce regressions?
@@ -64,7 +65,7 @@ Every task must be classified as one of:
 | Local change | `local_change` | Affects only single module internals, safe to execute |
 | Cross-module change | `cross_module_change` | Must list all affected modules, verify each one |
 | Contract change | `contract_change` | **Must** read CONTRACTS first, find all references, update all |
-| New feature | `new_feature` | **Must** go through full PRD_WORKFLOW |
+| New feature | `new_feature` | Apply PRD_WORKFLOW proportionally and deliver the minimum end-to-end version first |
 
 ---
 
@@ -98,7 +99,7 @@ For every feature implementation, agent must self-check the following:
 - [ ] Could this exhaust memory / disk / API quota?
 - [ ] Do we need rate limiting / retry / circuit breaker?
 
-**Not all need handling**, but all must be reviewed. Mark inapplicable ones as "N/A", implement handling for applicable ones.
+Handle only items tied to the current requirement and real risk. Inapplicable checks must not become code, configuration, or abstraction layers.
 
 ---
 
@@ -111,6 +112,11 @@ For every feature implementation, agent must self-check the following:
 5. **When uncertain, ask the user** — don't guess
 6. **Preserve user's work in progress** — don't delete unfamiliar files
 7. **Don't over-engineer** — only do what's asked, don't add unrequested features
+8. **All newly created or modified text files must default to `UTF-8` encoding**; unless there is an explicit exception, do not rewrite them as `GBK`, `ANSI`, `Latin-1`, or any other local encoding
+9. **Default to `UTF-8` when reading, writing, or generating text**; if code must declare an encoding explicitly, prefer `encoding="utf-8"`
+10. **Chinese display corruption in CLI / PowerShell / Windows console does not by itself mean the file is garbled**; treat it as a terminal display issue first, and do not change a `UTF-8` file to another encoding based only on terminal output
+11. **When judging whether text is garbled, use the actual file encoding and the result of decoding it correctly as `UTF-8`**; do not conclude from a single CLI rendering artifact
+12. **All implementation and evolution decisions must follow `IMPLEMENTATION_RULES.md`**: clean replacement, Git-based version rollback, existing dependencies first, minimum end-to-end delivery, and proven patterns first
 
 ---
 
@@ -166,10 +172,12 @@ Principle: Knowledge must accumulate across sessions, not be lost when switching
 The following behaviors are forbidden in any project:
 
 - ❌ Deleting files without confirmation
-- ❌ Changing database schema without a rollback plan
+- ❌ Making destructive data changes in a deployed project without a verified data backup and restore plan
 - ❌ Adding features not needed in the current phase
 - ❌ Skipping tests because the change is "simple"
 - ❌ Bypassing pre-commit hooks or skipping failed tests
 - ❌ Using deprecated libraries or patterns
+- ❌ Retaining compatibility layers, dual paths, fallbacks, or migration code for obsolete behavior
+- ❌ Adding dependencies or rebuilding an existing capability before inventorying project and local capabilities
 - ❌ Hardcoding secrets / passwords / tokens in code
 - ❌ Lengthy apologies or repeated explanations — briefly state the issue and fix it

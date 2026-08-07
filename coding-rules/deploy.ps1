@@ -40,6 +40,7 @@ $CopilotDir = Join-Path $env:APPDATA "Code\User\prompts"
 # Canonical name → Copilot file name mapping
 $FileMap = [ordered]@{
     "AGENTS.md"          = "agent-os.instructions.md"
+    "IMPLEMENTATION_RULES.md" = "agent-os-implementation-rules.instructions.md"
     "FIELD_RULES.md"     = "agent-os-field-rules.instructions.md"
     "CONTRACTS.md"       = "agent-os-contracts.instructions.md"
     "CHANGE_PROTOCOL.md" = "agent-os-change-protocol.instructions.md"
@@ -51,6 +52,7 @@ $FileMap = [ordered]@{
 # Load order for Claude Code
 $ClaudeOrder = @(
     "AGENTS.md",
+    "IMPLEMENTATION_RULES.md",
     "FIELD_RULES.md",
     "CONTRACTS.md",
     "CHANGE_PROTOCOL.md",

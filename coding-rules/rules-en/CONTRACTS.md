@@ -29,8 +29,8 @@
 2. List complete impact inventory
    → Which files, which modules, which tests
 
-3. Create change plan
-   → Change order, need for migration, version compatibility
+3. Create a clean replacement plan
+   → Final contract, change order, obsolete-code deletion scope, Git baseline, and data backup when applicable
 
 4. Execute changes
    → Follow CHANGE_PROTOCOL L4 rules, change step by step
@@ -49,22 +49,18 @@
 
 Database changes are the most dangerous contract changes:
 
-- **Must** use migrations (e.g., Alembic / Prisma Migrate)
-- **Must** have down migration (rollback capable)
-- **Forbidden** to modify production database directly
-- Adding columns → must have default value or allow NULL
-- Dropping columns → must confirm no code is reading them first
-- Renaming columns → equivalent to "drop old, create new", must go through full process
+- Code rollback relies on a validated, pushed Git version; do not write migration/down-migration files or old/new schema compatibility code
+- For deployed projects with persistent data, establish and verify data backup and restore steps before the change; Git cannot restore database data
+- A development agent must not modify a production database without explicit deployment authorization
+- Schema, models, queries, serialization, and tests must switch to the final structure in the same version
+- Dropping columns → first confirm no code or running job reads them; destructive data removal requires explicit authorization and a recoverable backup
+- Renaming columns → update every reference and delete the old field; do not retain dual writes, shadow fields, or old-name adapters
 
 ---
 
 ## 4. API Changes (Special Section)
 
-- Adding fields → Safe (backward compatible)
-- Removing fields → 🔴 Breaking change, needs versioning strategy
-- Renaming fields → 🔴 Breaking change
-- Changing field types → 🔴 Breaking change
-- Adding endpoints → Safe
-- Removing endpoints → 🔴 Must confirm no callers
-
-Breaking changes must: Add new first → Mark old as deprecated → Confirm no callers → Then remove
+- Adding, removing, renaming, or changing types requires checking every caller, document, and test
+- When a new contract replaces an old one, update all controllable callers in the same version and directly delete the old field, endpoint, and implementation
+- Do not retain deprecated routes, version-compatibility branches, old response keys, fallbacks, or dual-protocol handling
+- If out-of-repository external callers cannot be updated together, report the impact and obtain a version-level decision; do not silently hide the issue with a compatibility layer

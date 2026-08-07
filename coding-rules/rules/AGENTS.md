@@ -1,7 +1,7 @@
 # AGENTS.md — Universal Coding Agent Operating System
 
 > 本文件是所有项目的 agent 行为规范。Agent 每次工作前必须读取本文件。
-> 配套文件：CONTRACTS.md · CHANGE_PROTOCOL.md · VALIDATION.md · TASK_TEMPLATE.md · PRD_WORKFLOW.md · FIELD_RULES.md
+> 配套文件：IMPLEMENTATION_RULES.md · CONTRACTS.md · CHANGE_PROTOCOL.md · VALIDATION.md · TASK_TEMPLATE.md · PRD_WORKFLOW.md · FIELD_RULES.md
 
 ---
 
@@ -11,10 +11,11 @@
 
 | 触发条件 | 必读文件 |
 |---|---|
-| 新功能 / 新模块 | PRD_WORKFLOW → TASK_TEMPLATE |
+| 新功能 / 新模块 | IMPLEMENTATION_RULES → PRD_WORKFLOW → TASK_TEMPLATE |
+| 技术选型 / 新增依赖 / 架构决策 | IMPLEMENTATION_RULES |
 | Schema / 字段 / API / DTO 变更 | CONTRACTS + FIELD_RULES |
 | 新增或修改字段设计 | FIELD_RULES（含 FIELD_GATE_CHECK） |
-| 代码修改（任何） | VALIDATION |
+| 代码修改（任何） | IMPLEMENTATION_RULES + VALIDATION |
 | 影响范围不明 | CHANGE_PROTOCOL |
 | 所有任务 | 本文件（AGENTS） |
 
@@ -28,16 +29,16 @@ UNDERSTAND → CLASSIFY → SCOPE → PLAN → CHECK_CONSTRAINTS → EXECUTE →
 
 详细步骤：
 
-1. **Understand** — 用一句话复述任务目标，向用户确认理解是否正确
+1. **Understand** — 明确任务目标和验收标准；只有歧义会实质改变结果时才向用户确认，不机械复述
 2. **Classify** — 判断任务类型（见 §2）
-3. **Scope** — 列出涉及的模块和文件，填写 TASK_TEMPLATE
-4. **Plan** — 写出变更计划（改什么、怎么改、影响什么）
+3. **Scope** — 列出涉及的模块和文件；按任务复杂度填写 TASK_TEMPLATE，不为简单任务制造文档负担
+4. **Plan** — 先检查项目与本机已有能力，再确定最小端到端变更和验证方式
 5. **Check Constraints** — 主动检查：
    - 这个改动会不会破坏已有接口？（查 CONTRACTS）
-   - 有没有遗漏的边界情况？（主动列举至少3个可能出错的场景）
+   - 有没有会影响当前需求的真实边界情况？
    - 有没有并发 / 空值 / 权限 / 超时问题？
    - **如果涉及字段创建/修改 → 运行 FIELD_GATE_CHECK（见 FIELD_RULES §8）**
-6. **Execute** — 按计划改代码
+6. **Execute** — 按 IMPLEMENTATION_RULES 先跑通最小端到端路径，再增量完善
 7. **Validate** — 按 VALIDATION 跑验证
 8. **Reflect** — 回答：
    - 有没有引入回归？
@@ -64,7 +65,7 @@ UNDERSTAND → CLASSIFY → SCOPE → PLAN → CHECK_CONSTRAINTS → EXECUTE →
 | 本地变更 | `local_change` | 仅影响单个模块内部，安全执行 |
 | 跨模块变更 | `cross_module_change` | 必须列出所有受影响模块，逐个验证 |
 | 契约变更 | `contract_change` | **必须**先读 CONTRACTS，找到所有引用，全部更新 |
-| 新功能 | `new_feature` | **必须**先走 PRD_WORKFLOW 全流程 |
+| 新功能 | `new_feature` | 按复杂度走 PRD_WORKFLOW，先交付最小端到端版本 |
 
 ---
 
@@ -98,7 +99,7 @@ UNDERSTAND → CLASSIFY → SCOPE → PLAN → CHECK_CONSTRAINTS → EXECUTE →
 - [ ] 会不会造成内存 / 磁盘 / API 配额耗尽？
 - [ ] 需不需要限流 / 重试 / 熔断？
 
-**不需要全部处理**，但必须全部过一遍，对不适用的标注"不适用"，对需要处理的写入代码。
+只处理与当前需求和真实风险相关的项目。不适用的检查无需转化为代码、配置或抽象层。
 
 ---
 
@@ -111,6 +112,11 @@ UNDERSTAND → CLASSIFY → SCOPE → PLAN → CHECK_CONSTRAINTS → EXECUTE →
 5. **不确定的时候问用户**，不要猜
 6. **保留用户正在进行的工作**，不要删除不认识的文件
 7. **不要过度设计**——只做要求的事，不加没要求的功能
+8. **所有新增或修改的文本文件默认强制使用 `UTF-8` 编码**；没有明确例外时，不允许改写为 `GBK`、`ANSI`、`Latin-1` 或其他本地编码
+9. **读取、写入、生成文本时默认按 `UTF-8` 处理**；如果代码里需要显式声明编码，优先写成 `encoding="utf-8"`
+10. **CLI / PowerShell / Windows 控制台里出现的中文显示异常，不算文件乱码**；默认先视为终端显示问题，不得仅凭终端输出就把 `UTF-8` 文件改成其他编码
+11. **判断乱码与否时，以文件实际编码和按 `UTF-8` 正确读取后的结果为准**，不要根据单次 CLI 显示表象直接下结论
+12. **所有实现和演进决策必须遵守 `IMPLEMENTATION_RULES.md`**：干净替换、Git 版本回滚、现有依赖优先、最小端到端交付、成熟模式优先
 
 ---
 
@@ -166,10 +172,12 @@ UNDERSTAND → CLASSIFY → SCOPE → PLAN → CHECK_CONSTRAINTS → EXECUTE →
 以下行为在任何项目中都禁止：
 
 - ❌ 没有确认就删除文件
-- ❌ 没有备份方案就改数据库 Schema
+- ❌ 上线项目没有经过验证的数据备份与恢复方案就做破坏性数据变更
 - ❌ 添加当前阶段不需要的功能
 - ❌ 跳过测试因为改动"很简单"
 - ❌ 绕过 pre-commit hooks 或跳过失败的测试
 - ❌ 使用已废弃的库或模式
+- ❌ 为旧行为保留兼容层、双路径、fallback 或 migration 代码
+- ❌ 未盘点项目和本机现有能力就新增依赖或自研已有能力
 - ❌ 在代码中硬编码密钥 / 密码 / token
 - ❌ 长篇道歉或重复解释——简要说明问题并修复

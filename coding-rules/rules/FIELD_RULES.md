@@ -39,7 +39,7 @@ A field MUST NOT mix multiple responsibilities.
 |---|---|
 | input + computation | User choice gets overwritten by derived value |
 | control + business data | Runtime flag contaminates persisted record |
-| UI label + DB value | Display change forces schema migration |
+| UI label + DB value | 展示变化会强迫持久化契约变化 |
 | API adapter field reused as domain field | Third-party format change breaks core logic |
 | billing + control | Budget cap confused with actual charge |
 
@@ -71,10 +71,11 @@ Fields MUST NOT:
 
 ## 6. Exception Handling
 
-Only allowed exceptions:
+唯一允许的边界例外：
 
-- **Legacy compatibility** — must be documented with migration plan
-- **Third-party adapter fields** — must be isolated in adapter layer, never leak into domain models
+- **第三方 adapter 字段** — 必须隔离在 adapter 层，不能泄漏进 domain model
+
+历史兼容不是例外。字段被替换时，所有可控引用必须在同一版本切换到最终字段并删除旧字段，不保留旧名 adapter、双写、fallback 或 migration 代码。
 
 ---
 

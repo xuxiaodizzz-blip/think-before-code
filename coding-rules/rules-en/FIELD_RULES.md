@@ -39,7 +39,7 @@ A field MUST NOT mix multiple responsibilities.
 |---|---|
 | input + computation | User choice gets overwritten by derived value |
 | control + business data | Runtime flag contaminates persisted record |
-| UI label + DB value | Display change forces schema migration |
+| UI label + DB value | A display change forces a persistent-contract change |
 | API adapter field reused as domain field | Third-party format change breaks core logic |
 | billing + control | Budget cap confused with actual charge |
 
@@ -71,10 +71,11 @@ Fields MUST NOT:
 
 ## 6. Exception Handling
 
-Only allowed exceptions:
+The only allowed boundary exception:
 
-- **Legacy compatibility** — must be documented with migration plan
-- **Third-party adapter fields** — must be isolated in adapter layer, never leak into domain models
+- **Third-party adapter fields** — must be isolated in the adapter layer and never leak into domain models
+
+Legacy compatibility is not an exception. When a field is replaced, switch every controllable reference to the final field in the same version and delete the old field; do not retain old-name adapters, dual writes, fallbacks, or migration code.
 
 ---
 
